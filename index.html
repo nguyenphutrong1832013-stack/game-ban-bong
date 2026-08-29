@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8"><title>Game Bắn Súng Công Thức Siêu Khó</title>
+    <style>
+        body { margin: 0; background: #111; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; font-family: Arial, sans-serif; }
+        #menu { text-align: center; background: #222; padding: 20px 40px; border: 4px solid #fff; border-radius: 10px; max-width: 480px; }
+        h1 { margin: 0 0 15px 0; color: #FF5733; font-size: 26px; }
+        .instructions { background: #333; padding: 12px; border-radius: 8px; text-align: left; margin-bottom: 15px; font-size: 13px; line-height: 1.5; border: 1px solid #555; }
+        .instructions h3 { margin: 0 0 5px 0; color: #FFC107; text-align: center; }
+        .instructions ul { margin: 0; padding-left: 18px; }
+        .speed-control { background: #2a2a2a; padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #444; font-size: 13px; }
+        .speed-control label { display: block; font-weight: bold; margin-bottom: 5px; color: #E0E0E0; }
+        .speed-slider-container { display: flex; align-items: center; justify-content: center; gap: 10px; }
+        input[type="range"] { width: 50%; cursor: pointer; }
+        #speedVal { font-size: 18px; font-weight: bold; color: #00FF66; min-width: 20px; }
+        button { display: block; width: 240px; padding: 12px; margin: 10px auto; font-size: 16px; font-weight: bold; cursor: pointer; border: none; border-radius: 5px; transition: 0.2s; }
+        .btn-math { background: #0095DD; color: white; }
+        .btn-chem { background: #4CAF50; color: white; }
+        button:hover { transform: scale(1.03); opacity: 0.9; }
+        canvas { background: #222; border: 4px solid #fff; box-shadow: 0 0 20px rgba(255,255,255,0.2); display: none; }
+    </style>
+</head>
+<body>
+    <div id="menu">
+        <h1>BẮN ĐÚNG CÔNG THỨC</h1>
+        <div class="instructions">
+            <h3>HƯỚNG DẪN CÁCH CHƠI</h3>
+            <ul>
+                <li>Xem <b>Câu hỏi</b> ghi bên trong quả bóng ở nòng súng.</li>
+                <li>Di <b>Chuột</b> để xoay súng, <b>Click Chuột Trái</b> để bắn lên.</li>
+                <li>Bắn trúng gạch chứa <b>Công thức đúng (Lớp 5-12)</b> để ăn điểm.</li>
+                <li>Bắn sai hoặc hụt sẽ bị trừ 1 lượt bắn (Ammo).</li>
+                <li>Nhấn phím <b>R</b> bất kỳ lúc nào để quay lại Menu.</li>
+            </ul>
+        </div>
+        <div class="speed-control">
+            <label for="speedSlider">ĐIỀU CHỈNH TỐC ĐỘ ĐẠN</label>
+            <div class="speed-slider-container">
+                <span>Chậm</span><input type="range" id="speedSlider" min="1" max="10" value="5" oninput="document.getElementById('speedVal').innerText=this.value"><span>Nhanh</span><span id="speedVal">5</span>
+            </div>
+        </div>
+<button class="btn-math" onclick="startGame('math')">Chế độ Toán (Lớp 5-12)</button>
+        <button class="btn-chem" onclick="startGame('chem')">Chế độ Hóa (Lớp 8-12)</button>
+    </div>
+    <canvas id="gameCanvas" width="900" height="550"></canvas>
+<script>
+    const canvas=document.getElementById("gameCanvas"),ctx=canvas.getContext("2d"),menu=document.getElementById("menu");let gameMode="",currentQuestion=null,score=0,bricks=[],ammo=5,ballRadius=38,x=0,y=0,bulletSpeed=5,dx=0,dy=0,ballLaunched=false,gunX=450,gunY=530,gunAngle=-Math.PI/2,brickRowCount=1,brickColumnCount=4,brickWidth=190,brickHeight=45,brickPadding=20,brickOffsetTop=40,brickOffsetLeft=40;
+    const mData=[{name:"S Tròn (L5)",correct:"π.r²",wrongs:["2πr","d.π","r.r"]},{name:"S Thang (L5)",correct:"(a+b).h/2",wrongs:["a.h","a.b","a.h/2"]},{name:"V Trụ (L5)",correct:"π.r².h",wrongs:["1/3.π.r².h","4/3.π.r³","2πr.h"]},{name:"HĐT: a²-b²",correct:"(a-b)(a+b)",wrongs:["(a-b)²","a²+b²","a³-b³"]},{name:"Định lý Cos",correct:"a²+b²-2ab.cosC",wrongs:["a²+b²+2ab.cosC","a²+b²-ab.cosC","a²+b²"]},{name:"Hệ số góc (L9)",correct:"y = ax + b",wrongs:["y = ax²","ax + by = c","y = a/x"]},{name:"Nghiệm Delta",correct:"(-b±√Δ)/2a",wrongs:["(-b±Δ)/2a","(b±√Δ)/2a","(-b±√Δ)/a"]},{name:"Đạo hàm x^n",correct:"n.x^(n-1)",wrongs:["x^(n-1)","n.x^n","1/x"]},{name:"Đạo hàm 1/x",correct:"-1/x²",wrongs:["1/x²","ln(x)","-1/x"]},{name:"Đạo hàm sin(x)",correct:"cos(x)",wrongs:["-cos(x)","sin(x)","tan(x)"]},{name:"Nguyên hàm 1/x",correct:"ln|x| + C",wrongs:["-1/x² + C","1/x² + C","e^x + C"]},{name:"Nguyên hàm e^x",correct:"e^x + C",wrongs:["e^x","x.e^(x-1)","ln(e^x)"]},{name:"Tích phân phẳng",correct:"∫|f(x)|dx",wrongs:["∫f(x)²dx","π∫f(x)²dx","∫f(x)dx"]},{name:"V Tròn xoay",correct:"π∫f²(x)dx",wrongs:["∫f²(x)dx","2π∫f(x)dx","π∫|f(x)|dx"]},{name:"CS Cộng Un",correct:"u1+(n-1)d",wrongs:["u1+nd","u1.d^(n-1)","u1+d"]},{name:"CS Nhân Un",correct:"u1.q^(n-1)",wrongs:["u1.q^n","u1+(n-1)q","u1.q"]},{name:"PT Mặt cầu",correct:"R²",wrongs:["R","2R","R³"]}];
+const cData=[{name:"Khí Gas (L9)",correct:"C4H10,C3H8",wrongs:["CH4","C2H2","C2H5OH"]},{name:"Sắt từ oxit",correct:"Fe3O4",wrongs:["Fe2O3","FeO","Fe(OH)3"]},{name:"Phèn chua",correct:"KAl(SO4)2.12H2O",wrongs:["CuSO4","Na2CO3","Al2(SO4)3"]},{name:"Giấm ăn (L9)",correct:"CH3COOH",wrongs:["C2H5OH","HCOOH","CH3CHO"]},{name:"Cồn 90 độ",correct:"C2H5OH",wrongs:["CH3OH","CH3COOH","C3H5(OH)3"]},{name:"Vôi sống (L8)",correct:"CaO",wrongs:["CaCO3","Ca(OH)2","CaCl2"]},{name:"Đá vôi (L8)",correct:"CaCO3",wrongs:["CaO","Ca(OH)2","CaSO4"]},{name:"Mì chính",correct:"C5H8NO4Na",wrongs:["NaCl","C12H22O11","CH3COONa"]},{name:"Đường ăn",correct:"C12H22O11",wrongs:["C6H12O6","(C6H10O5)n","CH3COOH"]},{name:"Tinh bột",correct:"(C6H10O5)n",wrongs:["C6H12O6","C12H22O11","C2H4"]},{name:"Số mol (L8)",correct:"n = m / M",wrongs:["n = V / M","n = M / m","n = m.M"]},{name:"Số mol khí đktc",correct:"n = V/22.4",wrongs:["n = V.22.4","n = m/22.4","n = P.V"]},{name:"C% dung dịch",correct:"(mct/mdd).100",wrongs:["(mdd/mct).100","mct/V","CM.22.4"]},{name:"Nồng độ mol",correct:"CM = n / V",wrongs:["CM = V / n","CM = n.V","CM = m / V"]},{name:"Khí lý tưởng",correct:"PV = nRT",wrongs:["P/V = nRT","PV = RT","VT = nPR"]},{name:"Este đơn chức",correct:"CnH2nO2",wrongs:["CnH2n+2O2","CnH2n-2O2","CnH2nO"]},{name:"Glucozo (L11)",correct:"C6H12O6",wrongs:["C12H22O11","CH3CHO","C2H5OH"]}];
+    function startGame(m){gameMode=m;bulletSpeed=parseInt(document.getElementById("speedSlider").value)*1.6;score=0;ammo=5;ballLaunched=false;menu.style.display="none";canvas.style.display="block";genQ();resetB();draw();}
+    function resetB(){ballLaunched=false;dx=0;dy=0;x=gunX+Math.cos(gunAngle)*45;y=gunY+Math.sin(gunAngle)*45;}
+    function genQ(){const p=gameMode==="math"?mData:cData;currentQuestion=p[Math.floor(Math.random()*p.length)];let ans=[currentQuestion.correct,...currentQuestion.wrongs].sort(()=>Math.random()-0.5);bricks=[];for(let c=0;c<brickColumnCount;c++)bricks.push({x:(c*(brickWidth+brickPadding))+brickOffsetLeft,y:brickOffsetTop,text:ans[c],isCorrect:ans[c]===currentQuestion.correct});}
+    document.addEventListener("mousemove",(e)=>{if(canvas.style.display!=="block")return;let r=canvas.getBoundingClientRect();gunAngle=Math.atan2((e.clientY-r.top)-gunY,(e.clientX-r.left)-gunX);if(gunAngle>-0.15)gunAngle=-0.15;if(gunAngle<-Math.PI+0.15)gunAngle=-Math.PI+0.15;});
+    document.addEventListener("mousedown",(e)=>{if(!ballLaunched&&canvas.style.display==="block"&&e.button===0){dx=Math.cos(gunAngle)*bulletSpeed;dy=Math.sin(gunAngle)*bulletSpeed;ballLaunched=true;}});
+    document.addEventListener("keydown",(e)=>{if(e.key==="r"||e.key==="R")document.location.reload();});
+    function check(){
+for(let i=0;i<bricks.length;i++){let b=bricks[i];if(x+ballRadius>b.x&&x-ballRadius<b.x+brickWidth&&y-ballRadius<b.y+brickHeight&&y+ballRadius>b.y){if(b.isCorrect){score++;genQ();}else{ammo--;if(ammo<=0){alert("HẾT ĐẠN! Điểm: "+score);document.location.reload();}}resetB();return;}}
+        if(x+dx>canvas.width-ballRadius||x-ballRadius+dx<0)dx=-dx;if(y-ballRadius+dy<0)dy=-dy;if(y+dy>canvas.height){ammo--;if(ammo<=0){alert("HẾT ĐẠN! Điểm: "+score);document.location.reload();}resetB();}
+    }
+    function draw(){
+        ctx.clearRect(0,0,canvas.width,canvas.height);ctx.font="bold 13px Arial";
+        for(let i=0;i<bricks.length;i++){let b=bricks[i];ctx.beginPath();ctx.rect(b.x,b.y,brickWidth,brickHeight);ctx.fillStyle="#FF5733";ctx.fill();ctx.closePath();ctx.fillStyle="#FFF";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(b.text,b.x+brickWidth/2,b.y+brickHeight/2);}
+        ctx.save();ctx.translate(gunX,gunY);ctx.rotate(gunAngle);ctx.fillStyle="#888";ctx.fillRect(0,-12,50,24);ctx.beginPath();ctx.arc(0,0,20,0,Math.PI*2);ctx.fillStyle="#555";ctx.fill();ctx.restore();
+        if(!ballLaunched){x=gunX+Math.cos(gunAngle)*45;y=gunY+Math.sin(gunAngle)*45;}else{x+=dx;y+=dy;check();}
+        ctx.beginPath();ctx.arc(x,y,ballRadius,0,Math.PI*2);ctx.fillStyle=gameMode==="math"?"#0095DD":"#4CAF50";ctx.fill();ctx.closePath();
+        ctx.fillStyle="#FFF";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(currentQuestion.name,x,y);ctx.textAlign="left";ctx.fillText("Điểm: "+score,8,20);ctx.fillText("Ammo: "+ammo,8,45);ctx.textAlign="right";ctx.fillText("Nhấn R để về Menu",canvas.width-8,20);requestAnimationFrame(draw);
+    }
+</script>
+</body>
+</html>
